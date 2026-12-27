@@ -18,8 +18,8 @@ body:
   - type: input
     id: revision
     attributes:
-      label: Virtual Trezor revision
-      description: Commit hash or tag
+      label: Virtual Trezor and firmware revisions
+      description: Include both commit hashes and note any local changes.
     validations:
       required: true
   - type: textarea

@@ -1,4 +1,5 @@
 SHELL := /usr/bin/env bash
+export TREZOR_FIRMWARE_DIR ?= $(abspath ../trezor-firmware)
 USB_GADGET_SUPERVISOR_DIR ?= $(abspath ../usb-gadget-supervisor)
 
 .DEFAULT_GOAL := check
@@ -44,23 +45,23 @@ check-worker-boundary:
 	@grep -q 'fopen("/dev/urandom", "rb")' \
 		platform/raspberry-pi/random_linux.c
 	@grep -Fq 'rng_use_flag_set(RNG_TYPE_MCU)' \
-		upstream/trezor-firmware/core/embed/sys/rng/unix/rng.c
+		"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/rng/unix/rng.c"
 	@grep -q 'fopen("/dev/urandom", "rb")' \
-		upstream/trezor-firmware/core/embed/sys/rng/unix/rng.c
+		"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/rng/unix/rng.c"
 	@grep -q 'display_backends_create' platform/raspberry-pi/display_linux.c
 	@grep -q 'DISPLAY_BACKENDS_MONO1_MSB_REVERSE_PAGE' platform/raspberry-pi/display_linux.c
 	@grep -q 'DISPLAY_BACKENDS_MONO8' platform/safe3/display_core.c
 	@grep -q 'display_backends_write_frame' platform/safe3/display_core.c
 	@grep -q 'VIRTUAL_TREZOR_DISPLAY_CONFIG_SOURCE' \
-		scripts/build-safe3-display.sh upstream/trezor-firmware/core/embed/io/display/build.rs
+		scripts/build-safe3-display.sh "$(TREZOR_FIRMWARE_DIR)/core/embed/io/display/build.rs"
 	@grep -q 'display-ssd1306-i2c' platform/safe3/usb_supervisor.c
 	@grep -q 'display-sh1106-i2c' platform/safe3/usb_supervisor.c
 	@grep -q 'display-sh1106-spi' platform/safe3/usb_supervisor.c
 	@grep -q 'display-st7789-spi' platform/safe3/usb_supervisor.c
 	@grep -q 'virtual_trezor_wait_for_interrupt' \
-		platform/safe3/usb_supervisor.c upstream/trezor-firmware/core/embed/sys/task/sysevent.c
+		platform/safe3/usb_supervisor.c "$(TREZOR_FIRMWARE_DIR)/core/embed/sys/task/sysevent.c"
 	@grep -q 'VIRTUAL_TREZOR_HEADLESS_DISPLAY' \
-		upstream/trezor-firmware/core/embed/projects/firmware/build.rs
+		"$(TREZOR_FIRMWARE_DIR)/core/embed/projects/firmware/build.rs"
 	@! grep -q '#include .*SDL' platform/safe3/button_gpio.c \
 		platform/safe3/button_headless.c \
 		platform/safe3/button_resources.c platform/safe3/display_core.c \
@@ -105,8 +106,8 @@ check-platform:
 	@build/tests/test_worker_protocol
 	$(CC) -std=gnu11 -Wall -Wextra -Werror \
 		-Iplatform/raspberry-pi \
-		-Iupstream/trezor-firmware/legacy \
-		-Iupstream/trezor-firmware/legacy/gen \
+		-I"$(TREZOR_FIRMWARE_DIR)/legacy" \
+		-I"$(TREZOR_FIRMWARE_DIR)/legacy/gen" \
 		-I../display-backends/include \
 		platform/raspberry-pi/display_linux.c \
 		tests/test_display_adapter.c \
@@ -120,13 +121,13 @@ check-platform:
 		-DKERNEL_MODE=1 -DFRAMEBUFFER -DDISPLAY_MONO \
 		-DDISPLAY_RESX=128 -DDISPLAY_RESY=64 \
 		-DSTM32U585xx -DMCU_TYPE=STM32U585xx \
-		-Iupstream/trezor-firmware/core \
-		-Iupstream/trezor-firmware/core/embed/rtl/inc \
-		-Iupstream/trezor-firmware/core/embed/models \
-		-Iupstream/trezor-firmware/core/embed/sys/bsp/inc \
-		-Iupstream/trezor-firmware/core/embed/sys/inc \
-		-Iupstream/trezor-firmware/core/embed/io/display/inc \
-		-Iupstream/trezor-firmware/core/embed/io/gfx/inc \
+		-I"$(TREZOR_FIRMWARE_DIR)/core" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/rtl/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/models" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/bsp/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/io/display/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/io/gfx/inc" \
 		-Iplatform/raspberry-pi -I../display-backends/include \
 		platform/safe3/display_core.c \
 		-o build/tests/safe3_display_core.o
@@ -148,18 +149,18 @@ check-platform:
 		-D'VERSIONS_HEADER="T3B1/versions.h"' \
 		-D'TREZOR_BOARD="T3B1/boards/t3b1-unix.h"' \
 		-DKERNEL_MODE=1 -DSTM32U585xx -DMCU_TYPE=STM32U585xx \
-		-Iupstream/trezor-firmware/core \
-		-Iupstream/trezor-firmware/core/embed/rtl/inc \
-		-Iupstream/trezor-firmware/core/embed/models \
-		-Iupstream/trezor-firmware/core/embed/sys/bsp/inc \
-		-Iupstream/trezor-firmware/core/embed/sys/inc \
-		-Iupstream/trezor-firmware/core/embed/io/button \
-		-Iupstream/trezor-firmware/core/embed/io/button/inc \
+		-I"$(TREZOR_FIRMWARE_DIR)/core" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/rtl/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/models" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/bsp/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/io/button" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/io/button/inc" \
 		-Iplatform/safe3 -Iplatform/raspberry-pi \
 		platform/safe3/button_gpio.c \
 		-o build/tests/safe3_button_gpio.o
 	$(CC) -std=c11 -Wall -Wextra -Werror -pedantic -DEMULATOR=1 \
-		-Iupstream/trezor-firmware/legacy \
+		-I"$(TREZOR_FIRMWARE_DIR)/legacy" \
 		-Iplatform/raspberry-pi \
 		-c platform/raspberry-pi/timer_linux.c \
 		-o build/tests/timer_linux.o
@@ -187,9 +188,9 @@ check-legacy-usb:
 ifeq ($(shell uname -s),Linux)
 	@mkdir -p build/tests
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -DEMULATOR=1 -pthread \
-		-Iplatform/raspberry-pi -Iupstream/trezor-firmware/legacy \
-		-Iupstream/trezor-firmware/legacy/firmware \
-		-Iupstream/trezor-firmware/legacy/vendor/libopencm3/include \
+		-Iplatform/raspberry-pi -I"$(TREZOR_FIRMWARE_DIR)/legacy" \
+		-I"$(TREZOR_FIRMWARE_DIR)/legacy/firmware" \
+		-I"$(TREZOR_FIRMWARE_DIR)/legacy/vendor/libopencm3/include" \
 		-I$(USB_GADGET_SUPERVISOR_DIR)/worker \
 		tests/test_legacy_usb_eject.c -o build/tests/test_legacy_usb_eject
 	@build/tests/test_legacy_usb_eject

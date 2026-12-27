@@ -1,8 +1,8 @@
 # Overlay for the upstream legacy firmware Makefile.
 #
-# Run from upstream/trezor-firmware/legacy/firmware. The included upstream
-# Makefile still selects and builds every genuine firmware object; these
-# explicit rules replace USB, display, and buttons without changing upstream.
+# Run from legacy/firmware in the sibling checkout. The included Makefile
+# selects the firmware objects. These rules replace USB, display and buttons
+# without patching firmware sources.
 
 WORKER_OVERLAY := $(lastword $(MAKEFILE_LIST))
 PROJECT_ROOT := $(abspath $(dir $(WORKER_OVERLAY))/..)

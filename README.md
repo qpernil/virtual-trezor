@@ -28,21 +28,25 @@ Trezor code remains owned and licensed by its respective copyright holders.
 
 ## Quick start
 
-Clone the integration repository without recursively initializing every
-dependency in the upstream monorepo, then let the project select only the
-submodules required by the checked firmware targets:
+Clone the repositories into the same directory. Select the firmware fork's
+`virtual-trezor` branch for the worker hooks. The supervisor's Cargo workspace
+also requires the sibling `raspberry-pi-i2c-target` checkout.
 
 ```sh
 git clone https://github.com/qpernil/virtual-trezor.git
+git clone --branch virtual-trezor https://github.com/qpernil/trezor-firmware.git
 git clone https://github.com/qpernil/display-backends.git
+git clone https://github.com/qpernil/raspberry-pi-i2c-target.git
 git clone https://github.com/qpernil/usb-gadget-supervisor.git
 cd virtual-trezor
 make init
 make check
 ```
 
-Keep the repositories as sibling directories. Built workers require Linux, a
-C toolchain, stable Rust 1.99 or newer, and `uv`.
+The workers require Linux, a C toolchain, stable Rust 1.99 or newer, and
+`uv`. If the host defaults to Python 3.15, set `UV_PYTHON=3.13` for the
+build. The firmware's locked LibCST dependency uses a version of PyO3
+that rejects Python 3.15.
 The build obtains the matching protobuf compiler through pinned
 `grpcio-tools==1.81.0` package metadata:
 
@@ -67,12 +71,11 @@ installation, profile customization, and USB gadget startup.
 
 The supported configurations are:
 
-- the official Trezor One `1.14.2` emulator builds from the pinned upstream
-  checkout;
+- the Trezor One emulator builds from the sibling firmware checkout;
 - an aarch64 Raspberry Pi worker builds and runs that firmware behind the USB
   gadget supervisor, replacing UDP, desktop display, and desktop input with
   FunctionFS, I2C/SPI, and GPIO implementations;
-- the upstream Safe 3 revision B (`T3B1`) Core `2.13.0` firmware builds as a
+- the Safe 3 revision B (`T3B1`) Core firmware builds as a
   separate worker with its genuine MicroPython/Rust UI, file-backed state,
   USB personality, and protocol stack;
 - Safe 3 is physically validated on the 240x240 ST7789 HAT with GPIO buttons,
@@ -112,7 +115,7 @@ replacing the Raspberry Pi hardware boundary:
 - send the unchanged framebuffer either to an SSD1306/SH1106 I2C display at
   address `0x3c`, a factory-configured SH1106 SPI HAT, or a 240x240 ST7789 SPI
   HAT;
-- consume committed firmware from the pinned fork without modifying the submodule during builds.
+- build directly from the sibling firmware tree without applying patches.
 
 Trezor Suite recognizes the Trezor One worker, can initialize its simulated state, and
 reaches on-device confirmation workflows. Production Suite reports the
@@ -173,35 +176,20 @@ See [`docs/architecture.md`](docs/architecture.md),
 
 ## Upstream source
 
-The maintained
-[`qpernil/trezor-firmware`](https://github.com/qpernil/trezor-firmware) fork
-is a Git submodule at `upstream/trezor-firmware`. The fork's `main` mirrors
-official upstream; `virtual-trezor` carries our integration commits on the
-selected release base. The submodule records an exact tested commit from that
-branch, so syncing the mirror or advancing the branch cannot silently change a
-build. Its pinned versions are:
+Local builds and tests use the current working tree of
+[`qpernil/trezor-firmware`](https://github.com/qpernil/trezor-firmware/tree/virtual-trezor)
+at `../trezor-firmware`, including uncommitted changes. Set
+`TREZOR_FIRMWARE_DIR` to use another checkout. Run `make check-upstream` to
+see the resolved directory, revision and whether there are local changes.
+The fork's `main` mirrors upstream and lacks the worker hooks. CI checks out
+the tip of `virtual-trezor`. No firmware commit is pinned.
 
-| Item | Value |
-| --- | --- |
-| Core release | `core/v2.13.0` |
-| Legacy release level | `1.14.2` |
-| Fork commit | `ace9215f2c09a43438fd2a33b11f9888355c5cd7` |
-| Upstream base | `037e506db454691bda188df2803df2fc26c75f36` |
-| Models | Trezor One / `T1B1`; Safe 3 rev B / `T3B1` |
-
-Initialize the submodule and only the dependencies needed by the Trezor One
-worker and its pinned Python tool environment:
-
-```sh
-make init
-make check
-```
-
-This does not recursively initialize dependencies for other Trezor models.
-The linked firmware dependencies are nanopb, QR-Code-generator, and
-secp256k1-zkp. The retained emulator setup object also includes a libopencm3
-flash header, without linking that library. The monorepo's locked `uv`
-environment additionally requires the unlinked `ts-tvl` Python package.
+`make init` initializes the firmware's own vendor submodules for the legacy
+worker and Python tools (nanopb, QR-Code-generator, libopencm3, secp256k1-zkp
+and ts-tvl). Safe 3 builds initialize their Core dependencies, including
+MicroPython. Neither operation changes the firmware branch or pulls updates.
+After updating the sibling firmware, run `make init` and `make check` again.
+Record the revisions of all sibling checkouts when reporting a build.
 
 The optional upstream emulator baseline additionally needs SDL2 and
 SDL2_image. It uses the same package-managed protobuf compiler as the worker:
@@ -222,13 +210,13 @@ Rust UI, and cryptography source graph without changing the Trezor One worker:
 make safe3-baseline
 ```
 
-On Debian-family Linux systems this exact desktop emulator additionally
-requires `libsdl3-dev` and `libsdl3-image-dev`. The baseline intentionally
+For macOS compiler settings, see the [host build notes](docs/upstream-baseline.md).
+On Debian-family Linux systems this desktop emulator additionally requires `libsdl3-dev` and `libsdl3-image-dev`. The baseline intentionally
 retains upstream SDL display/input and UDP USB.
 
 Safe 3 project artifacts are unfrozen Unix emulator builds. They embed
 MicroPython and the native C/Rust modules, then load application `.py` modules
-from `upstream/trezor-firmware/core/src` and compile them to bytecode at
+from `../trezor-firmware/core/src` and compile them to bytecode at
 runtime. Real firmware instead links `mpy-cross` output into its image. See
 [`docs/trezor-safe3.md`](docs/trezor-safe3.md) for the complete execution model.
 
@@ -248,7 +236,7 @@ input is deliberately inert in this stage, while USB remains on the upstream
 UDP transport and the upstream lifecycle and timing remain unchanged. The
 result is `build/safe3-t3b1-display/virtual-trezor-safe3-display`, accompanied
 by its shared `libdisplay_backends.so`. Run the unfrozen Core binary with
-`upstream/trezor-firmware/core/src` as its working directory.
+`../trezor-firmware/core/src` as its working directory.
 
 The input diagnostic target retains that display boundary and adds the Pi HAT's
 physical buttons through Core's genuine button poller:
@@ -338,6 +326,6 @@ This integration project is licensed under GPL-3.0. The upstream monorepo
 contains components under GPL-3.0, LGPL-3.0, MIT, and file-specific licenses;
 the upstream notices remain authoritative for those files. Binary
 redistributors must provide the complete corresponding source and build
-scripts. GitHub's automatic source archives do not contain submodule contents;
-see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) before publishing a
+scripts. The integration archive excludes the firmware and other sibling sources.
+See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) before publishing a
 release.

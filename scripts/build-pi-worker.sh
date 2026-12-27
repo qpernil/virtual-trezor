@@ -2,8 +2,8 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-UPSTREAM_DIR="$PROJECT_ROOT/upstream/trezor-firmware"
-LEGACY_DIR="$UPSTREAM_DIR/legacy"
+source "$PROJECT_ROOT/scripts/check-upstream.sh"
+LEGACY_DIR="$TREZOR_FIRMWARE_DIR/legacy"
 DISPLAY_BACKENDS_DIR="${DISPLAY_BACKENDS_DIR:-$PROJECT_ROOT/../display-backends}"
 USB_GADGET_SUPERVISOR_DIR="${USB_GADGET_SUPERVISOR_DIR:-$PROJECT_ROOT/../usb-gadget-supervisor}"
 PROTOC_TOOL="grpcio-tools==1.81.0"
@@ -13,8 +13,6 @@ if [[ "$(uname -s)" != Linux ]]; then
   echo "The FunctionFS worker build requires Linux." >&2
   exit 1
 fi
-
-"$PROJECT_ROOT/scripts/check-upstream.sh"
 
 for tool in make pkg-config uv ar cargo nm strings; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -35,16 +33,16 @@ fi
 
 PROTOC_VERSION="$("$PROTOC_WRAPPER" --version)"
 if [[ "$PROTOC_VERSION" != "libprotoc 33.5" ]]; then
-  echo "Trezor v1.14.2 requires protoc 33.5; $PROTOC_TOOL provides: $PROTOC_VERSION" >&2
+  echo "The legacy build requires protoc 33.5; $PROTOC_TOOL provides: $PROTOC_VERSION" >&2
   exit 1
 fi
-uv sync --directory "$UPSTREAM_DIR" --locked --no-dev
+uv sync --directory "$TREZOR_FIRMWARE_DIR" --locked --no-dev
 cargo build --release --locked --manifest-path "$DISPLAY_BACKENDS_DIR/Cargo.toml" --lib
 cargo build --release --locked \
   --manifest-path "$USB_GADGET_SUPERVISOR_DIR/crates/usb-gadget-worker/Cargo.toml" --lib
 
 mkdir -p "$PROJECT_ROOT/build"
-export PATH="$PROJECT_ROOT/tools:$UPSTREAM_DIR/.venv/bin:$PATH"
+export PATH="$PROJECT_ROOT/tools:$TREZOR_FIRMWARE_DIR/.venv/bin:$PATH"
 if printf 'int main(void) { return 0; }\n' | \
   "${CC:-cc}" -Werror -Wno-error=unterminated-string-initialization \
     -x c -c -o /dev/null - >/dev/null 2>&1; then

@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1]
-UPSTREAM = PROJECT / "upstream/trezor-firmware"
+UPSTREAM = Path(os.environ.get("TREZOR_FIRMWARE_DIR", PROJECT.parent / "trezor-firmware"))
 
 
 def run(*args, **kwargs):

@@ -161,14 +161,14 @@ upstream datagram implementation nor an SDL object is present in the worker.
 ## Implementation status
 
 The Trezor One worker is complete for the current integration scope. It runs
-the genuine legacy `1.14.2` firmware with supervisor-managed FunctionFS USB,
+the genuine legacy firmware with supervisor-managed FunctionFS USB,
 firmware-discovered WinUSB/WebUSB descriptors, direct endpoint handles,
 file-backed flash, selectable I2C/SPI displays, GPIO buttons, reconnect, and
 USB suspend/resume. Its SH1106 and SSD1306 paths have been exercised on the Pi
 and through the second-Pi SDL viewer; ST7789 is physically validated.
 
 The separate Safe 3 revision B worker is also complete for the current
-integration scope. It runs upstream Core `2.13.0` with its genuine
+integration scope. It runs upstream Core with its genuine
 MicroPython/Rust UI, protocol and file-backed storage. Core constructs the
 typed USB personality, publishes an empty personality until `usb_start()`, and
 can remove/reinsert the gadget without restarting the worker. Its 128x64
@@ -185,11 +185,12 @@ runtime and validation contract is in [`trezor-safe3.md`](trezor-safe3.md).
 
 ## Upstream policy
 
-The upstream submodule remains detached at a reviewed release commit. Project
-code may select upstream sources, supply include paths and compiler definitions,
-and provide linker symbols, but it must not modify files inside the submodule.
+The sibling firmware fork owns the integration hooks on its `virtual-trezor`
+branch. Local builds consume the working tree, including edits. CI uses the
+branch tip. The integration supplies include paths, compiler definitions and
+linker symbols without patching firmware sources.
 
-An upstream update is a single auditable gitlink change followed by:
+Validate firmware updates with the following checks.
 
 1. the unmodified upstream baseline build;
 2. worker compilation with the explicit source boundary;

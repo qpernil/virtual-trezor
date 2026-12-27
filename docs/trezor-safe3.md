@@ -62,7 +62,7 @@ features. The build therefore applies the narrowly scoped
 `RUSTC_BOOTSTRAP=1` environment setting while still using stable Rust 1.99 or newer. It
 records the upstream revision and Rust version beside each artifact.
 
-The pinned firmware fork carries the integration as ordinary commits:
+The sibling firmware fork carries the integration as ordinary commits:
 
 - Hardware hooks select the project display, button and USB implementations,
   remove SDL from headless targets, link the shared native libraries, and
@@ -76,9 +76,10 @@ The pinned firmware fork carries the integration as ordinary commits:
 - The const-trait implementation uses the syntax accepted by stable Rust
   `1.99.1`, the tested compiler, including for the SDL baseline.
 
-Builds neither apply nor reverse patches. The pinned firmware submodule must
-be clean before and after every build. Fork provenance and update policy are
-in its `VIRTUAL_TREZOR.md`.
+Builds use the current firmware tree at `../trezor-firmware` or
+`TREZOR_FIRMWARE_DIR`, including local changes. The recorded revision
+identifies HEAD. Keep track of uncommitted changes separately. See the
+fork's `VIRTUAL_TREZOR.md` for provenance and update policy.
 
 ## MicroPython execution model
 
@@ -103,7 +104,7 @@ loaded; it does not replace Core's application code or MicroPython runtime.
 
 ## Firmware and state
 
-The worker runs upstream model `T3B1` from Core release `2.13.0`. Core's
+The worker runs Core for upstream model `T3B1`. Core's
 file-backed Unix flash implementation remains genuine and is rooted through
 `TREZOR_PROFILE_DIR` at the profile's state directory:
 

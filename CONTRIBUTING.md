@@ -12,7 +12,7 @@ can go directly to a pull request.
 Contributions must preserve these boundaries unless a proposal explicitly
 justifies changing them:
 
-- upstream Trezor firmware remains an unmodified, pinned Git submodule;
+- firmware changes belong in the sibling `trezor-firmware` fork;
 - upstream wallet, protocol, cryptography, UI composition, framebuffer, and
   button-state logic stay upstream;
 - Raspberry Pi adaptations live in this repository's `platform`, `mk`,
@@ -24,9 +24,10 @@ justifies changing them:
 - I2C/GPIO implementations do not imply the physical-security properties of a
   genuine Trezor.
 
-Do not patch files inside `upstream/trezor-firmware`. An upstream update should
-be an auditable gitlink change to a reviewed release followed by baseline,
-worker, USB, UI, and hardware validation.
+Use the fork's `virtual-trezor` branch. Local builds include uncommitted
+firmware changes. Record both repository revisions and any local edits when
+reporting results. Validate firmware updates with baseline, worker, USB, UI
+and hardware tests.
 
 ## Validation
 

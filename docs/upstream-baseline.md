@@ -1,30 +1,29 @@
 # Upstream build baseline
 
-## Historical upstream baseline
+## macOS host builds
 
-This records the macOS baseline checked before the current release pin. Current
-source versions are listed in the main README; this result does not qualify a
-newer firmware release.
+From `virtual-trezor`, the following commands build the Trezor One and Safe 3
+desktop emulators using the sibling firmware checkout.
 
-| Item | Value |
-| --- | --- |
-| Date | 2026-08-23 |
-| Upstream tag | `core/v2.12.4` |
-| Legacy release level | `1.14.1` |
-| Upstream commit | `30be4e8c9488eeab68f994af23b3d9c9b7334266` |
-| Host | macOS arm64 |
-| Compiler | Apple Clang 21 |
-| Python environment | upstream `uv.lock` |
-| Protobuf compiler | `grpcio-tools==1.81.0` (`libprotoc 33.5`) |
-| Artifact | `legacy/firmware/trezor.elf` |
+```sh
+export UV_PYTHON=3.13
+make init
+make check
+make upstream-baseline
+CFLAGS="-Wno-error=gnu-folding-constant -Wno-error=c23-extensions -Wno-error=double-promotion" make safe3-baseline
+```
 
-The upstream source and gitlink were not modified. Generated files and object
-files are ignored within the upstream checkout.
+Both builds passed on Apple silicon with firmware `f36e83d5bf` (Core `2.13.0`,
+legacy `1.14.2`), Apple Clang 21, Python 3.13 and stable Rust 1.101.0.
+The Safe 3 command keeps three Apple Clang diagnostics as warnings for
+the firmware and MicroPython sources. It requires SDL3 and SDL3_image.
+The legacy emulator needs SDL2 and SDL2_image. The executables are
+`legacy/firmware/trezor.elf` in the firmware tree and
+`build/safe3-t3b1/unix/trezor-emu-core` in the integration tree.
 
-## Minimal observed dependencies
+## Legacy dependencies
 
-The emulator baseline and Pi worker compile code or headers from these pinned
-nested repositories:
+`make init` initializes these vendor submodules in the firmware checkout.
 
 - `vendor/nanopb`
 - `vendor/QR-Code-generator`
@@ -36,15 +35,11 @@ nested repositories:
 
 Both builds obtain `protoc` 33.5 from package-managed
 `grpcio-tools==1.81.0`, matching the locked Python protobuf 6.33.5 runtime.
-The baseline additionally requires SDL2 and SDL2_image for the unmodified
-emulator display/buttons.
-
-No other nested submodule was initialized.
 
 ## Host compatibility flags
 
 Apple Clang 21 diagnoses two constructs more strictly than the Linux-oriented
-upstream build. The baseline invocation adds:
+upstream build. The legacy baseline script adds the following flags.
 
 ```text
 -Wno-gnu-folding-constant
@@ -54,14 +49,9 @@ upstream build. The baseline invocation adds:
 These are invocation-only compatibility flags. They do not alter upstream
 source and are not expected to be necessary for the Raspberry Pi GCC build.
 
-## Result
+## Validation scope
 
-The build completed through protobuf generation, nanopb generation, all legacy
-firmware sources, cryptography, storage, final linking, and the
-`legacy/firmware/trezor.elf` target. A headless startup smoke test remained
-running after binding the expected localhost transport until interrupted.
-
-The baseline script prints the artifact SHA-256 for each run. The macOS host
+Each baseline script prints the artifact SHA-256 for each run. The macOS host
 emulator is not asserted to be reproducible; the reproducibility guarantee for
 official releases applies to the embedded firmware build in Trezor's pinned
 Linux build environment.

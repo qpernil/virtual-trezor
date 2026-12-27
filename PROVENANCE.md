@@ -1,6 +1,6 @@
 # Implementation provenance
 
-Virtual Trezor combines a pinned fork of the official Trezor firmware
+Virtual Trezor combines a fork of the official Trezor firmware
 with an independently written Raspberry Pi platform layer.
 
 The platform layer was developed with OpenAI Codex under Per Nilsson's
@@ -9,15 +9,14 @@ interfaces, Linux FunctionFS, I2C, SPI and GPIO APIs, public display-controller
 documentation, and black-box interoperability tests. No private Trezor source,
 documentation, signing material, or other confidential information was used.
 
-The `qpernil/trezor-firmware` fork is included as the
-`upstream/trezor-firmware` Git submodule, pinned to
-`ace9215f2c09a43438fd2a33b11f9888355c5cd7`. Its official upstream base is
-`037e506db454691bda188df2803df2fc26c75f36` (`core/v2.13.0`, containing Trezor
-One `1.14.2`). Hardware integration, OS randomness, and compiler compatibility
-are committed changes in that fork, documented in its `VIRTUAL_TREZOR.md`.
-The original licensing is retained. The integration build supplies platform
-objects and environment options without applying patches or changing tracked
-submodule files.
+The `virtual-trezor` branch of [qpernil/trezor-firmware](https://github.com/qpernil/trezor-firmware/tree/virtual-trezor)
+provides the firmware sources. Its `VIRTUAL_TREZOR.md` describes the official
+release base, hardware hooks, OS randomness and compiler compatibility.
+The original licensing is retained. The integration builds from a sibling
+working tree and supplies platform objects and build options without applying
+patches. For a given build, identify the firmware by its checkout revision
+and any local edits. The [Pi validation record](docs/raspberry-pi-validation.md)
+identifies the source used for the hardware tests.
 
 The SH1106 backend uses functional command values from public controller
 documentation and was checked against publicly available hardware examples.

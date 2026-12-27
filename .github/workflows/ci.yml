@@ -19,6 +19,13 @@ jobs:
         with:
           path: virtual-trezor
 
+      - name: Check out the Virtual Trezor firmware branch
+        uses: actions/checkout@v7
+        with:
+          repository: qpernil/trezor-firmware
+          ref: virtual-trezor
+          path: trezor-firmware
+
       - name: Check out display backends HEAD
         uses: actions/checkout@v7
         with:
@@ -45,7 +52,7 @@ jobs:
         with:
           version: "0.12.5"
 
-      - name: Initialize pinned Trezor One dependencies
+      - name: Initialize firmware vendor dependencies
         run: make init
       - name: Verify upstream and platform boundary
         run: make check

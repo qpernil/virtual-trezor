@@ -2,12 +2,10 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-UPSTREAM_DIR="$PROJECT_ROOT/upstream/trezor-firmware"
-LEGACY_DIR="$UPSTREAM_DIR/legacy"
+source "$PROJECT_ROOT/scripts/check-upstream.sh"
+LEGACY_DIR="$TREZOR_FIRMWARE_DIR/legacy"
 PROTOC_TOOL="grpcio-tools==1.81.0"
 PROTOC_WRAPPER="$PROJECT_ROOT/tools/protoc"
-
-"$PROJECT_ROOT/scripts/check-upstream.sh"
 
 for tool in make pkg-config uv; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -18,7 +16,7 @@ done
 
 PROTOC_VERSION="$("$PROTOC_WRAPPER" --version)"
 if [[ "$PROTOC_VERSION" != "libprotoc 33.5" ]]; then
-  echo "Trezor v1.14.2 requires protoc 33.5; $PROTOC_TOOL provides: $PROTOC_VERSION" >&2
+  echo "The legacy build requires protoc 33.5; $PROTOC_TOOL provides: $PROTOC_VERSION" >&2
   exit 1
 fi
 
@@ -27,12 +25,12 @@ if ! pkg-config --exists sdl2 SDL2_image; then
   exit 1
 fi
 
-if [[ ! -e "$UPSTREAM_DIR/vendor/libopencm3/.git" ]]; then
+if [[ ! -e "$TREZOR_FIRMWARE_DIR/vendor/libopencm3/.git" ]]; then
   echo "The upstream baseline requires libopencm3 headers; run: make init-baseline" >&2
   exit 1
 fi
 
-uv sync --directory "$UPSTREAM_DIR" --locked --no-dev
+uv sync --directory "$TREZOR_FIRMWARE_DIR" --locked --no-dev
 make -C "$LEGACY_DIR/firmware/protob" clean
 
 HOST_CFLAGS=""
@@ -50,7 +48,7 @@ env \
   CFLAGS="$HOST_CFLAGS" \
   EMULATOR=1 \
   DEBUG_LINK=1 \
-  uv run --no-sync --directory "$UPSTREAM_DIR" "$LEGACY_DIR/script/cibuild"
+  uv run --no-sync --directory "$TREZOR_FIRMWARE_DIR" "$LEGACY_DIR/script/cibuild"
 
 ARTIFACT="$LEGACY_DIR/firmware/trezor.elf"
 test -x "$ARTIFACT"

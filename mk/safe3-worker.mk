@@ -15,10 +15,8 @@ SAFE3_USB := $(SAFE3_USB_BUILD_DIR)/virtual-trezor-safe3-usb
 
 .PHONY: baseline clean display input usb
 
-# This first target proves the genuine pinned T3B1 Core source graph and keeps
-# its complete generated/object tree separate from Trezor One. It is still the
-# upstream SDL/UDP Unix emulator; later targets in this makefile replace its
-# platform sources while keeping the pinned submodule clean after each build.
+# The T3B1 baseline builds the upstream SDL/UDP emulator in its own output
+# directory. The other targets replace platform sources at build time.
 baseline:
 	TREZOR_MODEL=T3B1 SAFE3_BUILD_DIR="$(SAFE3_BUILD_DIR)" \
 		"$(PROJECT_ROOT)/scripts/build-safe3-baseline.sh"

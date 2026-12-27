@@ -12,7 +12,9 @@ Core `2.13.0` / legacy `1.14.2`, firmware fork commit
 (AArch64 Linux) with Rust `1.99.1`. Both `make safe3-usb` and `make worker`
 complete, and `make check` passes on Linux and macOS. The checks include the
 ported RNG paths, entropy-source failure handling, absence of reseeding
-symbols, and the exact firmware fork pin.
+symbols, and firmware source verification. The revision above identifies
+the tested build. For each new run, record the current sibling revisions
+and any uncommitted changes.
 
 The Safe 3 binary resolves both bundled project libraries; those copies match
 the freshly built dependencies. All seven installed Trezor profiles on

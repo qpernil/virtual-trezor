@@ -4,7 +4,7 @@ Describe the problem and the change.
 
 ## Boundary impact
 
-- [ ] The upstream Trezor submodule remains unmodified, or its reviewed gitlink update is explained.
+- [ ] The tested firmware revision and any required changes in the sibling fork are identified.
 - [ ] Privileged supervisor behavior is unchanged or documented in the supervisor project.
 - [ ] USB-visible behavior is unchanged or documented.
 - [ ] Display, button, storage, entropy, or lifecycle changes are documented.

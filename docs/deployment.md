@@ -58,16 +58,18 @@ The build uses `uv tool run` with pinned `grpcio-tools==1.81.0`, which provides
 `libprotoc 33.5` matching the upstream locked Python protobuf 6.33.5 runtime.
 No separately installed or copied `protoc` executable is required. The build
 puts the checked-in `tools/protoc` launcher first on `PATH`, because the
-pinned upstream Makefile invokes that fixed command name. The launcher uses
+firmware Makefile invokes that fixed command name. The launcher uses
 the pinned package above, and the build checks its reported compiler version
-so generated messages cannot silently drift from the pinned release. It also
+to check compatibility with the Python runtime. It also
 feature-detects the narrow warning compatibility flag required by GCC 15 for
 upstream fixed-size byte arrays.
 
-Clone and initialize only the selected Trezor One dependencies:
+Clone the sibling repositories and initialize the Trezor One dependencies.
 
 ```sh
+git clone --branch virtual-trezor https://github.com/qpernil/trezor-firmware.git
 git clone https://github.com/qpernil/display-backends.git
+git clone https://github.com/qpernil/raspberry-pi-i2c-target.git
 git clone https://github.com/qpernil/usb-gadget-supervisor.git
 git clone https://github.com/qpernil/virtual-trezor.git
 cd virtual-trezor
@@ -76,7 +78,10 @@ make check
 make worker
 ```
 
-Keep all three repositories as siblings. The Trezor One worker links the
+The build uses the current `../trezor-firmware` checkout, including local
+edits. Set `TREZOR_FIRMWARE_DIR` to override the path. Run `make check-upstream`
+to confirm the source before building. The supervisor workspace requires
+`raspberry-pi-i2c-target` alongside it. The Trezor One worker links the
 current `display-backends` native library and the supervisor repository's
 worker-side discovery/CBOR library. The resulting executable is
 `build/virtual-trezor-worker`.
@@ -145,9 +150,12 @@ sudo install -o root -g root -m 0644 /tmp/virtual-trezor-safe3.toml \
 ```
 
 Set its command to the Safe 3 USB artifact, set its script argument to the
-absolute `upstream/trezor-firmware/core/src/main.py` path, and use a distinct
-state directory from Trezor One. To use another controller, install the
-corresponding `virtual-trezor-safe3-{sh1106-spi,sh1106-i2c,ssd1306-i2c}.toml`
+absolute path to `core/src/main.py` in the same firmware checkout used for
+the build, and use a distinct state directory from Trezor One. Safe 3 reads
+Python files at runtime. Keep this path in sync with the native binary.
+
+To use another controller, install the corresponding
+`virtual-trezor-safe3-{sh1106-spi,sh1106-i2c,ssd1306-i2c}.toml`
 profile instead. The Safe 3 variants deliberately share
 `/var/lib/virtual-trezor-safe3`, so changing only the physical display does not
 create a new wallet. Run only one Safe 3 instance at a time.
@@ -406,8 +414,8 @@ If using `systemctl enable`, enable only the profile that should claim the UDC
 at boot, and ensure Virtual YubiKey or other gadget instances are disabled.
 
 The UDC should reach `configured` after attachment to the host. For Trezor
-One, confirm that `trezorctl` or the pinned `trezorlib` reports model `1` and
-firmware `1.14.2`.
+One, confirm that `trezorctl` or `trezorlib` reports model `1` and the version
+from the firmware checkout's `legacy/firmware/version.h`.
 
 For Safe 3, confirm that the host sees the `T3B1`/Safe 3 features and then run
 Trezor Suite in **debug mode**. Debug mode selects Suite's emulator trust path,

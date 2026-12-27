@@ -2,8 +2,8 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-UPSTREAM_DIR="$PROJECT_ROOT/upstream/trezor-firmware"
-CORE_DIR="$UPSTREAM_DIR/core"
+source "$PROJECT_ROOT/scripts/check-upstream.sh"
+CORE_DIR="$TREZOR_FIRMWARE_DIR/core"
 DISPLAY_BACKENDS_DIR="${DISPLAY_BACKENDS_DIR:-$PROJECT_ROOT/../display-backends}"
 DISPLAY_BUILD_DIR="${SAFE3_DISPLAY_BUILD_DIR:-$PROJECT_ROOT/build/safe3-t3b1-display}"
 DISPLAY_CARGO_TARGET="$DISPLAY_BUILD_DIR/cargo-target"
@@ -12,8 +12,6 @@ BUTTON_SOURCE="${SAFE3_BUTTON_SOURCE:-$PROJECT_ROOT/platform/safe3/button_headle
 BUTTON_RESOURCES_SOURCE="${SAFE3_BUTTON_RESOURCES_SOURCE:-}"
 OUTPUT_NAME="${SAFE3_OUTPUT_NAME:-virtual-trezor-safe3-display}"
 OUTPUT="$DISPLAY_BUILD_DIR/$OUTPUT_NAME"
-
-"$PROJECT_ROOT/scripts/check-upstream.sh"
 
 if [[ "$(uname -s)" != Linux ]]; then
   echo "The physical Safe 3 display target is Linux-only; use safe3-baseline on macOS." >&2
@@ -27,7 +25,7 @@ for tool in cargo make nm rustc rustup strings uv; do
   fi
 done
 
-git -C "$UPSTREAM_DIR" submodule update --init --recursive \
+git -C "$TREZOR_FIRMWARE_DIR" submodule update --init --recursive \
   vendor/micropython \
   vendor/nanopb \
   vendor/QR-Code-generator \
@@ -43,14 +41,14 @@ if [[ "$RUST_VERSION" == *nightly* ]] || (( RUST_MAJOR < 1 || (RUST_MAJOR == 1 &
   exit 1
 fi
 
-uv sync --directory "$UPSTREAM_DIR" --locked --no-dev
+uv sync --directory "$TREZOR_FIRMWARE_DIR" --locked --no-dev
 cargo build --manifest-path "$DISPLAY_BACKENDS_DIR/Cargo.toml" \
   --release --locked
 test -f "$DISPLAY_LIBRARY"
 
 mkdir -p "$DISPLAY_BUILD_DIR" "$DISPLAY_CARGO_TARGET"
 
-export PATH="$PROJECT_ROOT/tools/safe3-rust:$PROJECT_ROOT/tools:$UPSTREAM_DIR/.venv/bin:$PATH"
+export PATH="$PROJECT_ROOT/tools/safe3-rust:$PROJECT_ROOT/tools:$TREZOR_FIRMWARE_DIR/.venv/bin:$PATH"
 export CARGO_TARGET_DIR="$DISPLAY_CARGO_TARGET"
 export CFLAGS="${CFLAGS:+$CFLAGS }-Wno-error=unterminated-string-initialization"
 export VIRTUAL_TREZOR_HEADLESS_DISPLAY=1
@@ -83,7 +81,7 @@ fi
 install -m 0755 "$CORE_OUTPUT" "$OUTPUT"
 install -m 0755 "$DISPLAY_LIBRARY" "$DISPLAY_BUILD_DIR/libdisplay_backends.so"
 
-git -C "$UPSTREAM_DIR" rev-parse HEAD >"$DISPLAY_BUILD_DIR/upstream-revision"
+git -C "$TREZOR_FIRMWARE_DIR" rev-parse HEAD >"$DISPLAY_BUILD_DIR/upstream-revision"
 printf '%s\n' "$RUST_VERSION" >"$DISPLAY_BUILD_DIR/rust-version"
 
 if command -v ldd >/dev/null 2>&1; then

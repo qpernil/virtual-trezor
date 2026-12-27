@@ -6,7 +6,9 @@ not be used with real funds, recovery seeds, passphrases, or valuable secrets.
 
 ## Supported versions
 
-Only the `main` branch and its pinned upstream firmware release are supported.
+The supported combination is this repository's `main` branch and the
+`virtual-trezor` branch of `qpernil/trezor-firmware`. Include both revisions
+when reporting an issue.
 
 ## Reporting a vulnerability
 
