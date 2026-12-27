@@ -73,8 +73,8 @@ The sibling firmware fork carries the integration as ordinary commits:
   source, not independent physical TRNGs. Reseeding APIs and deterministic
   generators are excluded from worker binaries. The SDL baseline retains
   upstream deterministic randomness when this explicit opt-in is absent.
-- The const-trait implementation uses the syntax accepted by stable Rust
-  `1.99.1`, the tested compiler, including for the SDL baseline.
+- The const-trait implementation supports the stable Rust syntax tested
+  with Rust `1.101.0` for the macOS SDL baseline.
 
 Builds use the current firmware tree at `../trezor-firmware` or
 `TREZOR_FIRMWARE_DIR`, including local changes. The recorded revision

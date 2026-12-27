@@ -89,8 +89,10 @@ The supported configurations are:
   readiness, a GPIO edge, or the remaining time on Core's virtual timer
   expires.
 
-Current release builds, configuration, USB feature queries and multi-packet
-pings are verified on `gadget-host`; Safe 3 KEY3 eject/reinsert is also verified.
+The fork targets Core `2.13.2` and Trezor One `1.15.0`. Both desktop emulators
+build on macOS. Physical USB feature queries, multi-packet pings and KEY3
+eject/reinsert were verified on `gadget-host` with Core `2.13.0` and legacy
+`1.14.2`. Repeat the hardware checks before relying on the new release.
 The performance and broader UI measurements above used the earlier release.
 See the verification scope and
 current acceptance checklist in

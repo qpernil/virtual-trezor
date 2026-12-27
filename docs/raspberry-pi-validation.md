@@ -5,7 +5,13 @@ Hostnames and device/account identifiers below are illustrative; replace them wi
 Use this checklist for each Virtual Trezor profile after building the worker
 and installing the matching supervisor.
 
-## Verified build baseline
+## Hardware validation scope
+
+Repeat these checks for Core `2.13.2` and legacy `1.15.0`. On Safe 3, verify
+the left-button menu, hold-left plus right to scroll back, and hold-right
+confirmation using disposable test state.
+
+## Last verified Pi build
 
 Core `2.13.0` / legacy `1.14.2`, firmware fork commit
 `ace9215f2c09a43438fd2a33b11f9888355c5cd7`, is build-validated on `gadget-host`

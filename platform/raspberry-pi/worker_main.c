@@ -7,7 +7,7 @@
 #include "usb_functionfs.h"
 #include "worker_config.h"
 
-int trezorFirmwareMain(void);
+int trezorFirmwareMain(int argc, char **argv);
 
 int main(int argc, char **argv) {
   char error[160];
@@ -23,5 +23,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   workerReceiveSupervisorResources();
-  return trezorFirmwareMain();
+  // The display options belong to the worker. Pass only the program name.
+  char *firmware_argv[] = {argv[0], NULL};
+  return trezorFirmwareMain(1, firmware_argv);
 }

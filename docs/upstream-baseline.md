@@ -13,8 +13,10 @@ make upstream-baseline
 CFLAGS="-Wno-error=gnu-folding-constant -Wno-error=c23-extensions -Wno-error=double-promotion" make safe3-baseline
 ```
 
-Both builds passed on Apple silicon with firmware `f36e83d5bf` (Core `2.13.0`,
-legacy `1.14.2`), Apple Clang 21, Python 3.13 and stable Rust 1.101.0.
+Both builds passed on Apple silicon with firmware `cb1d6c50d0` (Core `2.13.2`,
+legacy `1.15.0`), Apple Clang 21, Python 3.13 and stable Rust 1.101.0.
+Both executables reported their expected model and version. The headless
+Safe 3 emulator passed the upstream ping test with a temporary profile.
 The Safe 3 command keeps three Apple Clang diagnostics as warnings for
 the firmware and MicroPython sources. It requires SDL3 and SDL3_image.
 The legacy emulator needs SDL2 and SDL2_image. The executables are

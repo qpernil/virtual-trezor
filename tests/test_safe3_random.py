@@ -28,20 +28,21 @@ with tempfile.TemporaryDirectory(prefix="virtual-trezor-rng-") as temporary:
         shutil.copyfile(UPSTREAM / relative, dest)
     include = root / "include"
     (include / "sec").mkdir(parents=True)
-    (include / "trezor_types.h").write_text("#pragma once\n#include <stdint.h>\n#include <stdbool.h>\n#include <stddef.h>\n")
     (include / "trezor_rtl.h").write_text('''#pragma once
 #include <trezor_types.h>
 #include <stdio.h>
 #include <stdlib.h>
-#define sectrue 1
+#undef ensure
 #define ensure(condition, message) do { if ((condition) != sectrue) abort(); } while (0)
 ''')
     (include / "rand.h").write_text("void random_buffer(uint8_t*, size_t);\n")
     (include / "sec/optiga.h").write_text("bool optiga_random_buffer(uint8_t*, size_t);\n")
     (include / "sec/tropic.h").write_text("bool tropic_session_start(void);\nbool tropic_random_buffer(void*, size_t);\n")
     compiler = shlex.split(os.environ.get("CC", "cc"))
+    # Use the real firmware types while keeping the host assert.h first.
     flags = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-DTREZOR_EMULATOR", "-DSECURE_MODE",
-             "-DVIRTUAL_TREZOR_OS_RNG", f"-I{include}", f"-I{root}/core/embed/sys/rng/inc"]
+             "-DVIRTUAL_TREZOR_OS_RNG", f"-I{include}", "-idirafter", str(UPSTREAM / "core/embed/rtl/inc"),
+             f"-I{root}/core/embed/sys/rng/inc"]
     objects = []
     for name in ["sys/rng/unix/rng.c", "sys/rng/stm32/rng_use_flags.c",
                  "sec/optiga/unix/optiga_mock.c", "sec/tropic/unix/tropic_mock.c"]:
