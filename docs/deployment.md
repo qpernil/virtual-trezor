@@ -70,9 +70,10 @@ required to run the packaged workers.
 
 CI verifies checksums after extraction and runs both binaries with eager
 symbol resolution in the official 64-bit Raspberry Pi OS Lite filesystem.
-It checks Trezor One's display option handling and Safe 3's model report.
-The host kernel is Ubuntu's. This check does not start a wallet, boot the
-Pi kernel or exercise USB, GPIO or the display. Follow the
+Both workers must reach their first supervisor read and report the expected
+error for a closed control socket. The host kernel is Ubuntu's. This check
+does not start a wallet, boot the Pi kernel or exercise USB, GPIO or the
+display. Follow the
 [hardware validation checklist](https://github.com/qpernil/virtual-trezor/blob/main/docs/raspberry-pi-validation.md) on the target.
 
 ## Build prerequisites

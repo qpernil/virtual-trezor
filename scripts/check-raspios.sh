@@ -36,16 +36,20 @@ sudo mount -o remount,bind,ro "$root/mnt"
 sudo chroot --userspec=65534:65534 --groups=65534 "$root" /bin/sh -eu <<'CHECK'
 cat /etc/os-release
 getconf GNU_LIBC_VERSION
-export LD_BIND_NOW=1
+export LD_BIND_NOW=1 LC_ALL=C STATE_DIRECTORY=/tmp
+
+# Both workers must reach recvmsg on the supervisor socket. Close fd 3
+# explicitly and require the specific startup error, not just a nonzero exit.
+check_worker() {
+  status=0
+  output=$("$@" 3<&- 2>&1) || status=$?
+  echo "$output"
+  test "$status" = 1
+  echo "$output" | grep -Fq 'receive supervisor record: Bad file descriptor'
+}
 cd /mnt/virtual-trezor-one-arm64
-status=0
-output=$(./virtual-trezor-worker --display=invalid 2>&1) || status=$?
-echo "$output"
-test "$status" = 2
-echo "$output" | grep -F 'unsupported --display backend: invalid'
+check_worker ./virtual-trezor-worker
 cd /mnt/virtual-trezor-safe3-arm64
 test -r core/src/main.py
-properties=$(./virtual-trezor-safe3-usb --emulator-properties)
-echo "$properties"
-echo "$properties" | grep -F '"internal_model": "T3B1"'
+check_worker ./virtual-trezor-safe3-usb "$PWD/core/src/main.py"
 CHECK
