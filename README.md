@@ -186,6 +186,13 @@ see the resolved directory, revision and whether there are local changes.
 The fork's `main` mirrors upstream and lacks the worker hooks. CI checks out
 the tip of `virtual-trezor`. No firmware commit is pinned.
 
+On pushes and pull requests here, Linux CI runs `make check` and builds the
+Trezor One USB worker on x86-64 and ARM64. The native ARM64 job also builds
+the Safe 3 USB worker and verifies that both executables and the two Safe 3
+shared libraries target AArch64. These checks do not exercise physical USB,
+GPIO or displays. After a firmware-only update, rerun this repository's CI
+to test the new branch tip.
+
 `make init` initializes the firmware's own vendor submodules for the legacy
 worker and Python tools (nanopb, QR-Code-generator, libopencm3, secp256k1-zkp
 and ts-tvl). Safe 3 builds initialize their Core dependencies, including

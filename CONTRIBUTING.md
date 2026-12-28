@@ -38,11 +38,13 @@ make init
 make check
 ```
 
-Linux worker changes should also build with the package-managed pinned
-protobuf compiler:
+For Linux worker changes, reproduce the ARM64 CI builds on an ARM64 Linux
+host with stable Rust 1.99 or newer. The Trezor One build uses the pinned
+protobuf compiler supplied by the project.
 
 ```sh
 make worker
+make safe3-usb
 ```
 
 For USB- or hardware-visible changes, include the Pi model, OS, kernel, UDC,

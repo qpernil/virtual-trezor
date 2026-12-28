@@ -9,7 +9,21 @@ permissions:
 
 jobs:
   integration-boundary:
-    runs-on: ubuntu-latest
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: integration-boundary
+            runner: ubuntu-latest
+            arm64: false
+          - name: Linux ARM64 (Trezor One and Safe 3)
+            runner: ubuntu-26.04-arm
+            arm64: true
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      UV_PYTHON: "3.13"
     defaults:
       run:
         working-directory: virtual-trezor
@@ -45,7 +59,12 @@ jobs:
           path: raspberry-pi-i2c-target
 
       - name: Install pinned Rust toolchain
+        if: ${{ !matrix.arm64 }}
         uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Install stable Rust for the Safe 3 build
+        if: matrix.arm64
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -56,5 +75,22 @@ jobs:
         run: make init
       - name: Verify upstream and platform boundary
         run: make check
-      - name: Build deployable Linux worker
+      - name: Build the Trezor One USB worker
         run: make worker
+
+      - name: Build the Safe 3 USB worker
+        if: matrix.arm64
+        run: make safe3-usb
+
+      - name: Verify ARM64 workers and Safe 3 shared libraries
+        if: matrix.arm64
+        shell: bash
+        run: |
+          safe3=build/safe3-t3b1-usb
+          for binary in build/virtual-trezor-worker \
+                        "$safe3/virtual-trezor-safe3-usb" \
+                        "$safe3/libdisplay_backends.so" \
+                        "$safe3/libusb_gadget_worker.so"; do
+            echo "$binary"
+            LC_ALL=C readelf -h "$binary" | grep -E 'Machine:[[:space:]]+AArch64$'
+          done
