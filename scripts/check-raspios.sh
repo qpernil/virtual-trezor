@@ -33,9 +33,13 @@ sudo mount --bind "$work/packages" "$root/mnt"
 sudo mount -o remount,bind,ro "$root/mnt"
 
 # No supervisor, USB devices or persistent wallet state. Resolve symbols eagerly.
-sudo chroot --userspec=65534:65534 --groups=65534 "$root" /bin/sh -eu <<'CHECK'
+# The Linux loader resolves Safe 3's $ORIGIN via /proc/self/exe. Give
+# the test its own process namespace and procfs for the lifetime of chroot.
+sudo unshare --mount --pid --fork --mount-proc="$root/proc" \
+  chroot --userspec=65534:65534 --groups=65534 "$root" /bin/sh -eu <<'CHECK'
 cat /etc/os-release
 getconf GNU_LIBC_VERSION
+test -L /proc/self/exe
 export LD_BIND_NOW=1 LC_ALL=C STATE_DIRECTORY=/tmp
 
 # Both workers must reach recvmsg on the supervisor socket. Close fd 3
