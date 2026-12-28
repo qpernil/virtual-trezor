@@ -75,10 +75,10 @@ symbol resolution in the official 64-bit Raspberry Pi OS Lite filesystem.
 Both workers must reach their first supervisor read and report the expected
 error for a closed control socket. A separate test runs each packaged worker
 with a private state directory and passes display, button and endpoint
-descriptors over a Unix socketpair. It checks USB configuration, multi-packet
-pings before and after suspend/resume, display output and quiesce. The
-test-only adapter simulates I2C and GPIO operations and is excluded from
-both archives. The runner uses Ubuntu's kernel. Verify physical USB, GPIO
+descriptors over a Unix socketpair. It checks USB setup with
+`GET_CONFIGURATION`, multi-packet pings before and after suspend/resume,
+display output and quiesce. The test-only adapter simulates I2C and GPIO
+operations and is excluded from both archives. The runner uses Ubuntu's kernel. Verify physical USB, GPIO
 and display behavior separately using the
 [hardware validation checklist](https://github.com/qpernil/virtual-trezor/blob/main/docs/raspberry-pi-validation.md) on the target.
 

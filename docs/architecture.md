@@ -89,9 +89,13 @@ FunctionFS data handles drive the same virtual controller. Emulator flash and
 timer remain in place; the firmware randomness API is backed by Linux kernel
 entropy. The UDP abstraction and desktop SDL do not.
 
-One worker-owned helper thread serves each blocking FunctionFS endpoint; none
-calls firmware code. An OUT helper publishes one completed transfer through a
-single controller handoff slot and wakes Core with `eventfd`. An IN helper
+Both workers use a helper thread for each blocking FunctionFS OUT endpoint.
+The helper publishes a completed packet in a single slot and wakes firmware
+with `eventfd`. If the next transfer completes before firmware consumes the
+slot, the helper waits for consumption before publishing again. Quiesce can
+cancel this wait. No helper calls firmware code.
+
+Trezor One writes IN packets directly. On Safe 3, an IN helper
 drains one controller submission slot into FunctionFS and signals write
 readiness again only after the host accepts it. Consequently a firmware write
 returns when the virtual controller accepts the report, as on hardware,

@@ -10,7 +10,14 @@ use usb_gadget_harness::{Harness, Kind, Resource, TestDirectory, UsbBusEvent};
 
 // A Ping and its Success response carry the same protobuf field 1 (message).
 // Span two 64-byte transfers and verify the echoed bytes, including ordering.
-fn ping(h: &Harness, byte: u8) -> io::Result<()> {
+fn ping(h: &mut Harness, byte: u8) -> io::Result<()> {
+    // GET_CONFIGURATION on EP0 also confirms that the worker processed all
+    // preceding bus events before traffic starts on the separate data sockets.
+    let response = h.control([0x80, 8, 0, 0, 0, 0, 1, 0], &[])?;
+    if response != [2, 1] {
+        // RESPONSE_DATA, configuration 1
+        return Err(io::Error::other("unexpected active USB configuration"));
+    }
     let mut message = vec![b'#', b'#', 0, 1, 0, 0, 0, 102, 0x0a, 100];
     message.extend([byte; 100]);
     let rx = h.endpoint(0x81)?;
@@ -89,19 +96,21 @@ fn run(safe3: bool) -> io::Result<()> {
     ];
     let mut h = Harness::spawn(&mut cmd, &dir, &resources)?;
     if let Err(e) = exercise(&mut h, safe3) {
-        eprintln!("{}", h.logs());
+        eprintln!("{worker}: {e}\n{}", h.logs());
         return Err(e);
     }
     if display_log.metadata()?.len() == 0 {
         return Err(io::Error::other("no display output"));
     }
     println!(
-        "{worker}: configuration, multi-packet pings, suspend/resume, display output and quiesce passed"
+        "{worker}: GET_CONFIGURATION, multi-packet pings, suspend/resume, display output and quiesce passed"
     );
     Ok(())
 }
 
 fn main() -> io::Result<()> {
-    run(false)?;
-    run(true)
+    // Collect diagnostics for both models even if the first one fails.
+    let one = run(false);
+    let safe3 = run(true);
+    one.and(safe3)
 }

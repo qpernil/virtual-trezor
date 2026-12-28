@@ -77,6 +77,7 @@ struct virtual_endpoint {
   uint16_t max_packet_size;
   bool stalled;
   pthread_mutex_t transfer_mutex;
+  pthread_cond_t transfer_consumed;
   uint8_t *transfer_data;
   uint8_t *read_data;
   uint16_t transfer_length;
@@ -367,7 +368,8 @@ static usbd_device *virtual_init(void) {
       endpoint->functionfs_fd = -1;
       endpoint->event_fd = -1;
       if (!endpoints_initialized) {
-        if (pthread_mutex_init(&endpoint->transfer_mutex, NULL) != 0) {
+        if (pthread_mutex_init(&endpoint->transfer_mutex, NULL) != 0 ||
+            pthread_cond_init(&endpoint->transfer_consumed, NULL) != 0) {
           die_message("initialize endpoint transfer slot");
         }
       }
@@ -518,6 +520,7 @@ static uint16_t virtual_ep_read_packet(usbd_device *device, uint8_t address,
     memcpy(data, endpoint->transfer_data, packet_length);
   }
   endpoint->transfer_occupied = false;
+  pthread_cond_signal(&endpoint->transfer_consumed);
   int unlock_result = pthread_mutex_unlock(&endpoint->transfer_mutex);
   if (unlock_result != 0) {
     errno = unlock_result;
@@ -654,6 +657,8 @@ static bool functionfs_generation_ended(void) {
   return errno == ENODEV || errno == ESHUTDOWN || errno == EPIPE;
 }
 
+static void unlock_transfer(void *mutex) { pthread_mutex_unlock(mutex); }
+
 static void *endpoint_thread_main(void *context) {
   struct virtual_endpoint *endpoint = context;
   for (;;) {
@@ -677,21 +682,24 @@ static void *endpoint_thread_main(void *context) {
       errno = result;
       die_errno("lock completed OUT endpoint transfer");
     }
-    if (endpoint->transfer_occupied) {
-      pthread_mutex_unlock(&endpoint->transfer_mutex);
-      die_message("FunctionFS completed OUT transfer before firmware consumed "
-                  "the preceding transfer");
+    /* A second OUT transfer may complete before firmware consumes the first.
+     * Cancellation during pthread_cond_wait reacquires the mutex, so release
+     * it on both normal completion and endpoint shutdown. */
+    pthread_cleanup_push(unlock_transfer, &endpoint->transfer_mutex);
+    while (endpoint->transfer_occupied) {
+      result = pthread_cond_wait(&endpoint->transfer_consumed,
+                                 &endpoint->transfer_mutex);
+      if (result != 0) {
+        errno = result;
+        die_errno("wait for firmware to consume OUT transfer");
+      }
     }
     if (length != 0) {
       memcpy(endpoint->transfer_data, endpoint->read_data, (size_t)length);
     }
     endpoint->transfer_length = (uint16_t)length;
     endpoint->transfer_occupied = true;
-    int unlock_result = pthread_mutex_unlock(&endpoint->transfer_mutex);
-    if (unlock_result != 0) {
-      errno = unlock_result;
-      die_errno("unlock completed OUT endpoint transfer");
-    }
+    pthread_cleanup_pop(1);
 
     uint64_t notification = 1;
     ssize_t notified;
