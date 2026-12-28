@@ -41,6 +41,40 @@ ls -l /sys/class/udc
 The validated Pi 4 controller appeared as `fe980000.usb`; a tested Pi 5
 appeared as `1000480000.usb`. An empty directory means gadget mode is not ready.
 
+## Download an ARM64 worker
+
+For 64-bit Raspberry Pi OS based on Debian 13 (Trixie), open a successful
+[CI run on main](https://github.com/qpernil/virtual-trezor/actions/workflows/ci.yml?query=branch%3Amain)
+and download the desired artifact within 90 days. Use a trusted revision.
+Choose `virtual-trezor-one-arm64.tar.gz` or `virtual-trezor-safe3-arm64.tar.gz`.
+Each archive contains one directory with profile templates, license notices,
+a `SOURCES` list of exact repository revisions and `SHA256SUMS`.
+
+Extract into a clean directory and verify the contents before installation.
+The following example uses Safe 3.
+
+```sh
+tar -xzf virtual-trezor-safe3-arm64.tar.gz
+cd virtual-trezor-safe3-arm64
+sha256sum --check --quiet SHA256SUMS
+```
+
+Keep the extracted directory together in a location readable by the worker
+account and writable only by the administrator. Use the included `profiles/`
+templates and the supervisor instructions below. For Trezor One, set the
+command to the absolute path of `virtual-trezor-worker`. For Safe 3, set it
+to `virtual-trezor-safe3-usb`, keep both shared libraries beside it and use
+the absolute path of the bundled `core/src/main.py` as the script argument.
+The supervisor is installed separately. No firmware checkout or compiler is
+required to run the packaged workers.
+
+CI verifies checksums after extraction and runs both binaries with eager
+symbol resolution in the official 64-bit Raspberry Pi OS Lite filesystem.
+It checks Trezor One's display option handling and Safe 3's model report.
+The host kernel is Ubuntu's. This check does not start a wallet, boot the
+Pi kernel or exercise USB, GPIO or the display. Follow the
+[hardware validation checklist](https://github.com/qpernil/virtual-trezor/blob/main/docs/raspberry-pi-validation.md) on the target.
+
 ## Build prerequisites
 
 Install the normal C and package-config development dependencies. On
@@ -139,8 +173,8 @@ sudo install -o root -g root -m 0644 /tmp/virtual-trezor-st7789.toml \
   /opt/usb-gadget-supervisor/profiles/virtual-trezor-st7789.toml
 ```
 
-Install the independent Safe 3 profile after building `make safe3-usb`. The
-default file selects ST7789 SPI:
+Install the Safe 3 profile for the downloaded or locally built worker. The
+default file selects ST7789 SPI.
 
 ```sh
 cp profiles/virtual-trezor-safe3.toml /tmp/virtual-trezor-safe3.toml
@@ -150,8 +184,8 @@ sudo install -o root -g root -m 0644 /tmp/virtual-trezor-safe3.toml \
 ```
 
 Set its command to the Safe 3 USB artifact, set its script argument to the
-absolute path to `core/src/main.py` in the same firmware checkout used for
-the build, and use a distinct state directory from Trezor One. Safe 3 reads
+absolute path to `core/src/main.py` from its archive or matching firmware
+checkout, and use a distinct state directory from Trezor One. Safe 3 reads
 Python files at runtime. Keep this path in sync with the native binary.
 
 To use another controller, install the corresponding

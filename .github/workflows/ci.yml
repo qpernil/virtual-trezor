@@ -94,3 +94,36 @@ jobs:
             echo "$binary"
             LC_ALL=C readelf -h "$binary" | grep -E 'Machine:[[:space:]]+AArch64$'
           done
+
+      - name: Package ARM64 workers and matching runtime files
+        if: matrix.arm64
+        run: ./scripts/package-arm64.sh
+
+      - name: Cache Raspberry Pi OS Lite 64-bit
+        if: matrix.arm64
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/raspios-lite-arm64.img.xz
+          key: raspios-lite-arm64-${{ hashFiles('virtual-trezor/scripts/check-raspios.sh') }}
+
+      - name: Check both archives on Raspberry Pi OS Lite 64-bit user space
+        if: matrix.arm64
+        run: ./scripts/check-raspios.sh
+
+      - name: Upload Trezor One ARM64 worker
+        if: matrix.arm64
+        uses: actions/upload-artifact@v7
+        with:
+          path: virtual-trezor/build/artifacts/virtual-trezor-one-arm64.tar.gz
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload Safe 3 ARM64 worker
+        if: matrix.arm64
+        uses: actions/upload-artifact@v7
+        with:
+          path: virtual-trezor/build/artifacts/virtual-trezor-safe3-arm64.tar.gz
+          archive: false
+          if-no-files-found: error
+          retention-days: 90

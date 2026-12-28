@@ -26,6 +26,14 @@ unprivileged endpoint I/O. Controller-specific mechanics are shared through
 [`display-backends`](https://github.com/qpernil/display-backends). Upstream
 Trezor code remains owned and licensed by its respective copyright holders.
 
+## Download ARM64 workers
+
+Successful [CI runs](https://github.com/qpernil/virtual-trezor/actions/workflows/ci.yml)
+retain separate Trezor One and Safe 3 archives for 90 days. Both packages
+undergo startup checks with 64-bit Raspberry Pi OS Lite (Debian 13) user
+space. Safe 3 includes the matching Core Python sources and shared libraries.
+See [download and verification instructions](docs/deployment.md#download-an-arm64-worker).
+
 ## Quick start
 
 Clone the repositories into the same directory. Select the firmware fork's
