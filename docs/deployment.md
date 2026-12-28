@@ -65,15 +65,21 @@ templates and the supervisor instructions below. For Trezor One, set the
 command to the absolute path of `virtual-trezor-worker`. For Safe 3, set it
 to `virtual-trezor-safe3-usb`, keep both shared libraries beside it and use
 the absolute path of the bundled `core/src/main.py` as the script argument.
-The supervisor is installed separately. No firmware checkout or compiler is
-required to run the packaged workers.
+Install the [ARM64 supervisor package](https://github.com/qpernil/usb-gadget-supervisor#download-for-64-bit-raspberry-pi-os)
+and its systemd unit separately. No source checkout or compiler is required
+on the Pi. Keep the installed worker directory and its parents root-owned
+and protected from group and other writes, for example under `/opt`.
 
 CI verifies checksums after extraction and runs both binaries with eager
 symbol resolution in the official 64-bit Raspberry Pi OS Lite filesystem.
 Both workers must reach their first supervisor read and report the expected
-error for a closed control socket. The host kernel is Ubuntu's. This check
-does not start a wallet, boot the Pi kernel or exercise USB, GPIO or the
-display. Follow the
+error for a closed control socket. A separate test runs each packaged worker
+with a private state directory and passes display, button and endpoint
+descriptors over a Unix socketpair. It checks USB configuration, multi-packet
+pings before and after suspend/resume, display output and quiesce. The
+test-only adapter simulates I2C and GPIO operations and is excluded from
+both archives. The runner uses Ubuntu's kernel. Verify physical USB, GPIO
+and display behavior separately using the
 [hardware validation checklist](https://github.com/qpernil/virtual-trezor/blob/main/docs/raspberry-pi-validation.md) on the target.
 
 ## Build prerequisites
@@ -140,13 +146,14 @@ desktop dependencies are not linked into `make safe3-usb`.
 
 ## Install the supervisor and worker
 
-Build and install
-[`usb-gadget-supervisor`](https://github.com/qpernil/usb-gadget-supervisor)
+Install the packaged or locally built
+[`usb-gadget-supervisor`](https://github.com/qpernil/usb-gadget-supervisor#installation)
 first, including its binary, profiles directory, and template systemd unit
 under `/opt/usb-gadget-supervisor` as described in that project's README.
 
-The worker runs directly from this repository's build directory. Install the
-root-owned default profile for the factory-configured SH1106 SPI HAT:
+From the extracted worker directory or a source checkout, install the
+root-owned default profile for the factory-configured SH1106 SPI HAT.
+Set its command to the installed worker path and choose a non-root account.
 
 ```sh
 cp profiles/virtual-trezor.toml /tmp/virtual-trezor.toml

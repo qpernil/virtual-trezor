@@ -1,0 +1,12 @@
+[package]
+name = "virtual-trezor-socketpair"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "socketpair-test"
+path = "worker_socketpair.rs"
+
+[dependencies]
+usb-gadget-harness = { path = "../../usb-gadget-supervisor/crates/usb-gadget-harness" }

@@ -13,6 +13,11 @@ for model in one safe3; do
   (cd "$work/packages/$name" && sha256sum -c --quiet SHA256SUMS)
 done
 
+# Build the test tools separately, after both release archives are sealed.
+cargo build --locked --release --manifest-path tests/Cargo.toml --target-dir "$work/target"
+cp "$work/target/release/socketpair-test" "$work/packages/"
+cc -Wall -Wextra -Werror -shared -fPIC tests/worker_gpio.c -o "$work/packages/test-gpio.so"
+
 # Raspberry Pi OS Lite 64-bit, Debian 13. Verify even on a cache hit.
 image="$RUNNER_TEMP/raspios-lite-arm64.img.xz"
 digest=32c714792587ada27dc9fb56fce9fe6f5232705d2321635ee6866078427e8e34
@@ -35,8 +40,15 @@ sudo mount -o remount,bind,ro "$root/mnt"
 # No supervisor, USB devices or persistent wallet state. Resolve symbols eagerly.
 # The Linux loader resolves Safe 3's $ORIGIN via /proc/self/exe. Give
 # the test its own process namespace and procfs for the lifetime of chroot.
-sudo unshare --mount --pid --fork --mount-proc="$root/proc" \
-  chroot --userspec=65534:65534 --groups=65534 "$root" /bin/sh -eu <<'CHECK'
+sudo unshare --mount --pid --fork --net --mount-proc="$root/proc" bash -eu -s -- "$root" <<'MOUNTS'
+root=$1
+mount -t tmpfs -o mode=1777 tmpfs "$root/tmp"
+mount -t tmpfs -o mode=0755 tmpfs "$root/dev"
+for device in null urandom; do
+  touch "$root/dev/$device"
+  mount --bind "/dev/$device" "$root/dev/$device"
+done
+chroot --userspec=65534:65534 --groups=65534 "$root" /bin/sh -eu <<'CHECK'
 cat /etc/os-release
 getconf GNU_LIBC_VERSION
 test -L /proc/self/exe
@@ -56,4 +68,9 @@ check_worker ./virtual-trezor-worker
 cd /mnt/virtual-trezor-safe3-arm64
 test -r core/src/main.py
 check_worker ./virtual-trezor-safe3-usb "$PWD/core/src/main.py"
+
+# Keep the unmodified loader checks above. Only these child processes use
+# the test adapter for the GPIO and I2C operations missing from the runner.
+timeout 60 /mnt/socketpair-test
 CHECK
+MOUNTS
