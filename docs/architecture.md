@@ -115,8 +115,11 @@ Both workers also use the control channel's split reconnect form. A KEY3 press s
 an empty `Configure`, which unbinds and removes the active generation while the
 worker and firmware keep running. KEY3 release sends the genuine firmware
 personality again. The supervisor binds it immediately, making the physical
-hold the complete detached interval. Trezor One also starts detached when KEY3
-is held at startup and ignores firmware reconnect requests until release.
+hold the complete detached interval. Both workers stay detached when KEY3 is
+held at startup. Safe 3 samples KEY3 when Core starts USB, which can be well
+after the initial readiness declaration. Trezor One ignores firmware reconnect
+requests until release. During ejection, both workers process pending bus events
+and setup requests for the serving generation until the matching `Quiesce`.
 Ejecting a suspended Trezor One resumes its timer and display so the running
 firmware cannot remain parked on an event from a retired USB generation.
 

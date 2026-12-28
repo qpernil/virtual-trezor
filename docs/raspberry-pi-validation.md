@@ -44,6 +44,12 @@ worker PID and zero service restarts. A subsequent macOS feature query and
 with KEY3 held, repeated cycles, retirement of endpoint descriptors, suppression
 of firmware reconnect requests during a hold, and ejection while suspended.
 
+On Linux, `make check-safe3-usb` runs the Safe 3 controller with a socketpair
+supervisor and simulated GPIO. It checks startup with KEY3 held, attachment on
+release, handling of queued bus events and a control request before quiescence,
+and insertion with a fresh generation. These cases run as part of `make check`
+and require no USB hardware.
+
 These checks do not qualify wallet operations, initialized Safe 3 state
 migration, every display/button workflow, or suspend/idle performance. Earlier
 physical measurements below used Core `2.12.4` and legacy `1.14.1`; repeat the

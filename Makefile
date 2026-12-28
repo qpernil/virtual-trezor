@@ -4,7 +4,7 @@ USB_GADGET_SUPERVISOR_DIR ?= $(abspath ../usb-gadget-supervisor)
 
 .DEFAULT_GOAL := check
 
-.PHONY: all check check-legacy-usb check-platform check-upstream check-worker-boundary check-safe3-random init \
+.PHONY: all check check-legacy-usb check-safe3-usb check-platform check-upstream check-worker-boundary check-safe3-random init \
 	init-baseline safe3-baseline safe3-display safe3-input upstream-baseline \
 	safe3-usb worker
 
@@ -15,7 +15,7 @@ init:
 
 init-baseline: init
 
-check: check-upstream check-worker-boundary check-platform check-safe3-random check-legacy-usb
+check: check-upstream check-worker-boundary check-platform check-safe3-random check-legacy-usb check-safe3-usb
 
 check-upstream:
 	./scripts/check-upstream.sh
@@ -81,6 +81,17 @@ check-worker-boundary:
 check-safe3-random:
 	python3 tests/test_safe3_random.py
 
+SAFE3_TEST_FLAGS = \
+	-DTREZOR_EMULATOR -DTREZOR_MODEL_T3B1 \
+	-D'MODEL_HEADER="T3B1/model_T3B1.h"' \
+	-D'VERSIONS_HEADER="T3B1/versions.h"' \
+	-D'TREZOR_BOARD="T3B1/boards/t3b1-unix.h"' \
+	-DKERNEL_MODE=1 -DSTM32U585xx -DMCU_TYPE=STM32U585xx \
+	-I"$(TREZOR_FIRMWARE_DIR)/core" \
+	-I"$(TREZOR_FIRMWARE_DIR)/core/embed/models" \
+	-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/bsp/inc" \
+	-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/inc"
+
 check-platform:
 	@mkdir -p build/tests
 	$(CC) -std=c11 -Wall -Wextra -Werror -pedantic \
@@ -114,18 +125,9 @@ check-platform:
 		-o build/tests/test_display_adapter
 	@build/tests/test_display_adapter
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -c \
-		-DTREZOR_EMULATOR -DTREZOR_MODEL_T3B1 \
-		-D'MODEL_HEADER="T3B1/model_T3B1.h"' \
-		-D'VERSIONS_HEADER="T3B1/versions.h"' \
-		-D'TREZOR_BOARD="T3B1/boards/t3b1-unix.h"' \
-		-DKERNEL_MODE=1 -DFRAMEBUFFER -DDISPLAY_MONO \
-		-DDISPLAY_RESX=128 -DDISPLAY_RESY=64 \
-		-DSTM32U585xx -DMCU_TYPE=STM32U585xx \
-		-I"$(TREZOR_FIRMWARE_DIR)/core" \
+		$(SAFE3_TEST_FLAGS) \
 		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/rtl/inc" \
-		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/models" \
-		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/bsp/inc" \
-		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/inc" \
+		-DFRAMEBUFFER -DDISPLAY_MONO -DDISPLAY_RESX=128 -DDISPLAY_RESY=64 \
 		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/io/display/inc" \
 		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/io/gfx/inc" \
 		-Iplatform/raspberry-pi -I../display-backends/include \
@@ -144,16 +146,8 @@ check-platform:
 		-o build/tests/test_safe3_button_resources
 	@build/tests/test_safe3_button_resources
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -c \
-		-DTREZOR_EMULATOR -DTREZOR_MODEL_T3B1 \
-		-D'MODEL_HEADER="T3B1/model_T3B1.h"' \
-		-D'VERSIONS_HEADER="T3B1/versions.h"' \
-		-D'TREZOR_BOARD="T3B1/boards/t3b1-unix.h"' \
-		-DKERNEL_MODE=1 -DSTM32U585xx -DMCU_TYPE=STM32U585xx \
-		-I"$(TREZOR_FIRMWARE_DIR)/core" \
+		$(SAFE3_TEST_FLAGS) \
 		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/rtl/inc" \
-		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/models" \
-		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/bsp/inc" \
-		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/inc" \
 		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/io/button" \
 		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/io/button/inc" \
 		-Iplatform/safe3 -Iplatform/raspberry-pi \
@@ -196,4 +190,24 @@ ifeq ($(shell uname -s),Linux)
 	@build/tests/test_legacy_usb_eject
 else
 	@echo "Legacy USB controller lifecycle test requires Linux."
+endif
+
+# Use libc assertions in the controller test instead of Core panic services.
+check-safe3-usb:
+ifeq ($(shell uname -s),Linux)
+	@mkdir -p build/tests
+	$(CC) -std=gnu11 -Wall -Wextra -Werror \
+		$(SAFE3_TEST_FLAGS) \
+		-idirafter "$(TREZOR_FIRMWARE_DIR)/core/embed/rtl/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/task/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/time/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/sys/mpu/inc" \
+		-I"$(TREZOR_FIRMWARE_DIR)/core/embed/io/usb/inc" \
+		-Iplatform/raspberry-pi -I$(USB_GADGET_SUPERVISOR_DIR)/worker \
+		-pthread -ffunction-sections -fdata-sections -Wl,--gc-sections \
+		tests/test_safe3_usb_eject.c -o build/tests/test_safe3_usb_eject
+	@build/tests/test_safe3_usb_eject startup
+	@build/tests/test_safe3_usb_eject eject
+else
+	@echo "Safe 3 USB controller lifecycle tests require Linux."
 endif

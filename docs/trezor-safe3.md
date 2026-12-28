@@ -160,10 +160,12 @@ Holding KEY3 publishes an empty USB personality and removes the current USB
 generation while Core and its display remain alive. Releasing KEY3 republishes
 the complete genuine personality and creates a fresh generation immediately.
 Handles associated with the retired generation cannot transfer.
-The worker samples the active-low line when it receives the resource and after
-draining every group of GPIO events. Eject/insert therefore follows the latest
-physical level; queued transitions are not treated as commands that must all be
-replayed.
+The worker samples the active-low line when it receives the resource, when
+Core calls `usb_start` and after draining GPIO events. If KEY3 is held at
+startup, the initial empty configuration stays in effect until release.
+During ejection, the worker processes queued bus events and control requests
+for the current generation until the matching `Quiesce`. It closes the
+endpoints before replying with `Quiesced`.
 
 ## USB personality and endpoints
 

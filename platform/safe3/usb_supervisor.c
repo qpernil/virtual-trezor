@@ -146,7 +146,7 @@ typedef struct {
   usb_state_t task_state[SYSTASK_MAX_TASKS];
 } safe3_usb_driver_t;
 
-static safe3_usb_driver_t g_usb = {.next_request_id = 1};
+static safe3_usb_driver_t g_usb = {.ejected = true, .next_request_id = 1};
 static int g_display_bus_fd = -1;
 static int g_display_control_fd = -1;
 static int g_button_lines_fd = -1;
@@ -639,9 +639,9 @@ static uint32_t send_configuration(void) {
   return request_id;
 }
 
-static bool configure_until_endpoints(bool replacement) {
+static bool configure_until_endpoints(void) {
   uint32_t request_id = send_configuration();
-  bool quiesced = !replacement;
+  bool quiesced = g_usb.ejected;
   for (;;) {
     struct worker_record record;
     receive_record(&record, 0);
@@ -654,7 +654,7 @@ static bool configure_until_endpoints(bool replacement) {
               (int)record.body_length, (const char *)record.body);
       return false;
     }
-    if (record.kind == KIND_QUIESCE && replacement && !quiesced &&
+    if (record.kind == KIND_QUIESCE && !quiesced &&
         record.generation == g_usb.generation &&
         record.request_id == request_id && record.body_length == 0 &&
         record.fd_count == 0) {
@@ -664,6 +664,7 @@ static bool configure_until_endpoints(bool replacement) {
     } else if (record.kind == KIND_USB_ENDPOINTS && quiesced &&
                record.request_id == request_id) {
       install_endpoints(&record);
+      g_usb.ejected = false;
       send_record(KIND_SERVING, g_usb.generation, request_id, NULL, 0);
       return true;
     } else {
@@ -672,6 +673,8 @@ static bool configure_until_endpoints(bool replacement) {
     }
   }
 }
+
+static void handle_runtime_record(struct worker_record *record);
 
 static void unconfigure_until_quiesced(void) {
   uint32_t request_id = g_usb.next_request_id++;
@@ -689,6 +692,13 @@ static void unconfigure_until_quiesced(void) {
               "virtual-trezor-safe3: supervisor rejected USB ejection: %.*s\n",
               (int)record.body_length, (const char *)record.body);
       return;
+    }
+    /* The serving generation owns traffic queued before the supervisor
+     * received our empty Configure. Retire it only on matching Quiesce. */
+    if (record.kind == KIND_USB_BUS_EVENT ||
+        record.kind == KIND_USB_CONTROL_REQUEST) {
+      handle_runtime_record(&record);
+      continue;
     }
     if (record.kind != KIND_QUIESCE ||
         record.generation != g_usb.generation ||
@@ -973,10 +983,9 @@ static void service_controller(void) {
   }
   if (!g_reconnect_pressed && g_usb.started && g_usb.ejected) {
     fprintf(stderr, "virtual-trezor-safe3: KEY3 USB insertion requested\n");
-    if (!configure_until_endpoints(false)) {
+    if (!configure_until_endpoints()) {
       die("supervisor rejected Safe 3 USB insertion");
     }
-    g_usb.ejected = false;
     return;
   }
   for (size_t i = 0; i < ready_count; i++) {
@@ -1385,8 +1394,13 @@ secbool usb_start(const usb_start_params_t *params) {
           g_usb.landing_page ? "https://trezor.io/start" : "")) {
     return secfalse;
   }
-  bool replacement = g_usb.generation != 0;
-  if (!configure_until_endpoints(replacement)) {
+  /* Core can start USB long after the initial empty Configure. */
+  refresh_reconnect_state();
+  if (g_reconnect_pressed) {
+    if (!g_usb.ejected) {
+      unconfigure_until_quiesced();
+    }
+  } else if (!configure_until_endpoints()) {
     return secfalse;
   }
   for (uint8_t i = 0; i < MAX_INTERFACES; i++) {
@@ -1397,9 +1411,8 @@ secbool usb_start(const usb_start_params_t *params) {
     }
   }
   g_usb.started = true;
-  fputs("virtual-trezor-safe3: Core USB is serving through supervisor "
-        "endpoints\n",
-        stderr);
+  fprintf(stderr, "virtual-trezor-safe3: Core USB started %s\n",
+          g_usb.ejected ? "detached" : "with supervisor endpoints");
   return sectrue;
 }
 
