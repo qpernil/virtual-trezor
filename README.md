@@ -304,6 +304,8 @@ reject protected operations.
 ## Documentation
 
 - [Architecture and platform boundaries](docs/architecture.md)
+- [Native USB device emulation on macOS](https://github.com/qpernil/usb-gadget-supervisor/blob/main/docs/macos-usb-supervisor.md)
+  (proposal covering the worker port needed for local USB discovery)
 - [Virtual Trezor Safe 3](docs/trezor-safe3.md)
 - [Upstream baseline](docs/upstream-baseline.md)
 - [Raspberry Pi FunctionFS validation](docs/raspberry-pi-validation.md)
